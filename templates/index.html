@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustScan – Website Trust Evaluator</title>
+  <meta name="description" content="Analyse any URL with probabilistic scoring and static analysis to determine website trustworthiness." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Background orbs -->
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+
+  <header>
+    <div class="logo">
+      <span class="logo-icon">🛡️</span>
+      <span class="logo-text">Trust<span class="accent">Scan</span></span>
+    </div>
+    <p class="tagline">Probabilistic Website Trust Evaluation</p>
+  </header>
+
+  <main>
+    <!-- Search card -->
+    <section class="search-card glass">
+      <h1>Is this website trustworthy?</h1>
+      <p class="sub">Paste any URL below — we'll analyse it using static signals, probabilistic scoring, and domain intelligence.</p>
+      <div class="input-row">
+        <div class="input-wrap">
+          <span class="input-icon">🔗</span>
+          <input id="urlInput" type="text" placeholder="https://example.com" autocomplete="off" spellcheck="false" />
+        </div>
+        <button id="analyzeBtn" onclick="analyze()">
+          <span id="btnText">Analyse</span>
+          <span id="btnSpinner" class="spinner hidden"></span>
+        </button>
+      </div>
+      <div class="quick-tests">
+        <span class="qt-label">Quick test:</span>
+        <button class="qt-btn" onclick="quickTest('https://wikipedia.org')">wikipedia.org</button>
+        <button class="qt-btn" onclick="quickTest('http://paypa1-secure.tk/login')">paypa1-secure.tk</button>
+        <button class="qt-btn" onclick="quickTest('https://github.com')">github.com</button>
+      </div>
+    </section>
+
+    <!-- Error banner -->
+    <div id="errorBanner" class="error-banner hidden"></div>
+
+    <!-- Results -->
+    <section id="results" class="hidden">
+
+      <!-- Score header -->
+      <div class="score-card glass">
+        <div class="score-left">
+          <div id="scoreCircle" class="score-circle">
+            <svg viewBox="0 0 120 120" class="ring-svg">
+              <circle class="ring-bg" cx="60" cy="60" r="50"/>
+              <circle id="ringFill" class="ring-fill" cx="60" cy="60" r="50"
+                      stroke-dasharray="314" stroke-dashoffset="314"/>
+            </svg>
+            <div class="score-value">
+              <span id="scoreNum">0</span><span class="pct">%</span>
+            </div>
+          </div>
+        </div>
+        <div class="score-right">
+          <p class="url-analysed" id="urlAnalysed"></p>
+          <div id="riskBadge" class="risk-badge"></div>
+          <p id="conclusionText" class="conclusion"></p>
+          <p id="confidenceText" class="confidence-line"></p>
+        </div>
+      </div>
+
+      <!-- Top concerns -->
+      <div class="concerns-row">
+        <h2 class="section-title">⚠️ Top Concerns</h2>
+        <div id="concernsGrid" class="concerns-grid"></div>
+      </div>
+
+      <!-- Statistical analysis -->
+      <div class="stats-section glass">
+        <div class="stats-header">
+          <h2 class="section-title">Analyse statistique selon le cours</h2>
+          <p id="statsInterpretation" class="stats-interpretation"></p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Nombre total de signaux</span>
+            <strong id="statTotal">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Signaux positifs</span>
+            <strong id="statPositive">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Proportion observée</span>
+            <strong id="statPHat">0%</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Espérance E(X)</span>
+            <strong id="statEsperance">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Variance V(X)</span>
+            <strong id="statVariance">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Écart-type σ</span>
+            <strong id="statEcartType">0</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Probabilité a priori</span>
+            <strong id="statPrior">0%</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Probabilité a posteriori</span>
+            <strong id="statPosterior">0%</strong>
+          </div>
+          <div class="stat-item stat-wide">
+            <span class="stat-label">Intervalle de confiance</span>
+            <strong id="statConfidence">[0% ; 0%]</strong>
+          </div>
+        </div>
+
+        <div class="contingency-wrap">
+          <div class="contingency-title">Tableau de contingence simplifié</div>
+          <div class="table-wrap">
+            <table id="contingencyTable">
+              <thead>
+                <tr>
+                  <th>Signal</th>
+                  <th>Ligne</th>
+                  <th>Site fiable</th>
+                  <th>Site non fiable</th>
+                </tr>
+              </thead>
+              <tbody id="contingencyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signal table -->
+      <div class="signals-section glass">
+        <h2 class="section-title">📊 Signal Breakdown</h2>
+        <div class="table-wrap">
+          <table id="signalTable">
+            <thead>
+              <tr>
+                <th>Signal</th>
+                <th>Obs.</th>
+                <th>log(LR)</th>
+                <th>LR</th>
+                <th>Impact</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="signalBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    <p>TrustScan uses static analysis &amp; probabilistic methods only. Results are estimates, not guarantees.</p>
+  </footer>
+
+  <script src="/static/main.js"></script>
+</body>
+</html>
